@@ -1,0 +1,40 @@
+# Skopiuj do ~/.config/tauron/config.toml (albo wskaż plik zmienną TAURON_CONFIG). Każdy klucz jest opcjonalny.
+[sync]
+influx_url = "http://localhost:8086"
+influx_db = "tauron"               # baza zostanie utworzona, jeśli jej nie ma
+# influx_user = ""
+# influx_password = ""
+timezone = "Europe/Warsaw"
+measurement = "Tauron-hourly"      # dane godzinowe z eLicznik
+zone_measurement = "Tauron-zone"   # te same dane z tagiem strefy G13 (tauron_zone_split.py)
+depot_measurement = "Tauron-depozyt"   # wynik symulacji depozytu (tauron_depot.py)
+
+[depot]
+coefficient = 0.8      # 0.8 dla instalacji do 10 kW, 0.7 dla 10-50 kW
+expiry_months = 12     # po ilu miesiącach wygasa porcja depozytu
+initial_kwh = 0.0      # depozyt sprzed pierwszego miesiąca danych (jeśli go znasz z faktury)
+
+# --- Strefy czasowe taryfy (tauron_zone_split.py) ---------------------------------------------
+# Bez tej sekcji obowiązuje G13 (TAURON Dystrybucja): lato 1.04-30.09, zima 1.10-31.03,
+# I = 7-13 (cały rok), II = 19-22 latem i 16-21 zimą, wszystko inne i dni wolne (soboty, niedziele, święta) = III.
+# Jeśli podasz [zones], zastępuje ona domyślne okna w całości. Pierwsze pasujące okno wygrywa.
+#   season: "lato" | "zima" | "all"      days: "workdays" (nie dotyczy sobót, niedziel i świąt) | "all"
+#   from/to: godziny 0-24, okno [from, to); from > to oznacza przejście przez północ (np. 22 -> 6)
+#
+# [zones]
+# default = "III"
+# summer_months = [4, 5, 6, 7, 8, 9]
+# windows = [
+#   { season = "lato", days = "workdays", from = 7,  to = 13, zone = "I" },
+#   { season = "lato", days = "workdays", from = 19, to = 22, zone = "II" },
+#   { season = "zima", days = "workdays", from = 7,  to = 13, zone = "I" },
+#   { season = "zima", days = "workdays", from = 16, to = 21, zone = "II" },
+# ]
+#
+# Przykład G12 (tania strefa "N" w nocy 22-6 i 13-15, także w weekendy; zweryfikuj godziny z taryfą swojego OSD):
+# [zones]
+# default = "D"
+# windows = [
+#   { season = "all", days = "all", from = 22, to = 6,  zone = "N" },
+#   { season = "all", days = "all", from = 13, to = 15, zone = "N" },
+# ]

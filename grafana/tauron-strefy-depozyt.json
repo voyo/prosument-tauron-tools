@@ -1,0 +1,816 @@
+{
+ "__inputs": [
+  {
+   "name": "DS_INFLUXDB",
+   "label": "InfluxDB (baza z tauron_sync.py)",
+   "description": "Źródło danych InfluxQL wskazujące bazę z measurementami Tauron-*",
+   "type": "datasource",
+   "pluginId": "influxdb",
+   "pluginName": "InfluxDB"
+  }
+ ],
+ "__requires": [
+  {
+   "type": "grafana",
+   "id": "grafana",
+   "name": "Grafana",
+   "version": "10.0.0"
+  },
+  {
+   "type": "datasource",
+   "id": "influxdb",
+   "name": "InfluxDB",
+   "version": "1.0.0"
+  }
+ ],
+ "title": "Tauron: strefy G13 i depozyt (net-metering)",
+ "uid": "tauron-strefy-depozyt",
+ "tags": [
+  "tauron",
+  "prosument"
+ ],
+ "timezone": "Europe/Warsaw",
+ "schemaVersion": 39,
+ "time": {
+  "from": "now-90d",
+  "to": "now"
+ },
+ "editable": true,
+ "description": "Dane z eLicznik Tauron (tauron_sync.py): pobór i oddanie w strefach G13 oraz szacunek depozytu prosumenckiego.",
+ "panels": [
+  {
+   "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+   },
+   "description": "Pobór z sieci (przed bilansowaniem) w strefach. Strefy G13: I = szczyt przedpołudniowy, II = szczyt popołudniowy, III = pozostałe godziny (numeracja jak w Mój Tauron). Źródło: eLicznik Tauron, godziny przypisane do stref przez tauron_zone_split.py.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisBorderShow": false,
+      "axisCenteredZero": false,
+      "axisColorMode": "text",
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "barWidthFactor": 0.6,
+      "drawStyle": "bars",
+      "fillOpacity": 70,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "insertNulls": false,
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "normal"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "decimals": 1,
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": 0
+       }
+      ]
+     },
+     "unit": "kwatth"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "strefa I"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "orange",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "strefa II"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "red",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "strefa III"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "green",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 0
+   },
+   "id": 53,
+   "options": {
+    "legend": {
+     "calcs": [
+      "sum"
+     ],
+     "displayMode": "table",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "hideZeros": false,
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "pluginVersion": "12.1.0",
+   "targets": [
+    {
+     "alias": "strefa $tag_zone",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "${DS_INFLUXDB}"
+     },
+     "query": "SELECT sum(\"consumed\") FROM \"Tauron-zone\" WHERE $timeFilter GROUP BY time(1d), \"zone\" fill(none) tz('Europe/Warsaw')",
+     "rawQuery": true,
+     "refId": "A",
+     "resultFormat": "time_series"
+    }
+   ],
+   "timeFrom": "90d",
+   "title": "Pobór z sieci per strefa G13, dobowo (kWh)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+   },
+   "description": "Oddanie do sieci (przed bilansowaniem) w strefach. Strefy G13: I = szczyt przedpołudniowy, II = szczyt popołudniowy, III = pozostałe godziny (numeracja jak w Mój Tauron). Źródło: eLicznik Tauron, godziny przypisane do stref przez tauron_zone_split.py.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisBorderShow": false,
+      "axisCenteredZero": false,
+      "axisColorMode": "text",
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "barWidthFactor": 0.6,
+      "drawStyle": "bars",
+      "fillOpacity": 70,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "insertNulls": false,
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "normal"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "decimals": 1,
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": 0
+       }
+      ]
+     },
+     "unit": "kwatth"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "strefa I"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "orange",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "strefa II"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "red",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "strefa III"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "green",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 0
+   },
+   "id": 54,
+   "options": {
+    "legend": {
+     "calcs": [
+      "sum"
+     ],
+     "displayMode": "table",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "hideZeros": false,
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "pluginVersion": "12.1.0",
+   "targets": [
+    {
+     "alias": "strefa $tag_zone",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "${DS_INFLUXDB}"
+     },
+     "query": "SELECT sum(\"produced\") FROM \"Tauron-zone\" WHERE $timeFilter GROUP BY time(1d), \"zone\" fill(none) tz('Europe/Warsaw')",
+     "rawQuery": true,
+     "refId": "A",
+     "resultFormat": "time_series"
+    }
+   ],
+   "timeFrom": "90d",
+   "title": "Oddanie do sieci per strefa G13, dobowo (kWh)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+   },
+   "description": "Pobór (A) i oddanie (B, jaśniejsze) według stref. Strefy G13: I = szczyt przedpołudniowy, II = szczyt popołudniowy, III = pozostałe godziny (numeracja jak w Mój Tauron). Źródło: eLicznik Tauron, godziny przypisane do stref przez tauron_zone_split.py. Okna 30-dniowe, nie miesiące kalendarzowe.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisBorderShow": false,
+      "axisCenteredZero": false,
+      "axisColorMode": "text",
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "barWidthFactor": 0.6,
+      "drawStyle": "bars",
+      "fillOpacity": 70,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "insertNulls": false,
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "decimals": 0,
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": 0
+       }
+      ]
+     },
+     "unit": "kwatth"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "B"
+      },
+      "properties": [
+       {
+        "id": "custom.fillOpacity",
+        "value": 25
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 8
+   },
+   "id": 55,
+   "options": {
+    "legend": {
+     "calcs": [
+      "sum"
+     ],
+     "displayMode": "table",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "hideZeros": false,
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "pluginVersion": "12.1.0",
+   "targets": [
+    {
+     "alias": "strefa $tag_zone",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "${DS_INFLUXDB}"
+     },
+     "query": "SELECT sum(\"consumed\") FROM \"Tauron-zone\" WHERE $timeFilter GROUP BY time(30d), \"zone\" fill(none) tz('Europe/Warsaw')",
+     "rawQuery": true,
+     "refId": "A",
+     "resultFormat": "time_series"
+    },
+    {
+     "alias": "strefa $tag_zone",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "${DS_INFLUXDB}"
+     },
+     "query": "SELECT sum(\"produced\") FROM \"Tauron-zone\" WHERE $timeFilter GROUP BY time(30d), \"zone\" fill(none) tz('Europe/Warsaw')",
+     "rawQuery": true,
+     "refId": "B",
+     "resultFormat": "time_series"
+    }
+   ],
+   "timeFrom": "2y",
+   "title": "Pobór i oddanie per strefa, okna 30 dni (kWh)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+   },
+   "description": "SZACUNEK, nie dane Taurona. Dodatnia wartość = nadwyżka (kWh do odebrania), ujemna = niedobór. Liczone za ostatnie 365 dni jako 0,8 × oddana po zbilansowaniu − pobrana po zbilansowaniu (współczynnik 0,8 dla instalacji ≤ 10 kW). Paski per strefa pokazują wariant, w którym depozyt byłby osobny dla każdej strefy G13; 'razem' to wariant z jednym depozytem. Nie wiadomo (stan 2026-12-12), który wariant stosuje Tauron; nie uwzględnia depozytu początkowego, okien 12-miesięcznych FIFO (energia starsza niż 12 mies. przepada) ani zmiany na rozliczenie miesięczne od 1.09.2026.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "decimals": 0,
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "red",
+        "value": 0
+       },
+       {
+        "color": "green",
+        "value": 0
+       }
+      ]
+     },
+     "unit": "suffix: kWh"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 8
+   },
+   "id": 56,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "value_and_name"
+   },
+   "pluginVersion": "12.1.0",
+   "targets": [
+    {
+     "alias": "strefa $tag_zone",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "${DS_INFLUXDB}"
+     },
+     "query": "SELECT 0.8*sum(\"net_produced\")-sum(\"net_consumed\") FROM \"Tauron-zone\" WHERE $timeFilter GROUP BY \"zone\"",
+     "rawQuery": true,
+     "refId": "A",
+     "resultFormat": "time_series"
+    },
+    {
+     "alias": "razem (jeden depozyt)",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "${DS_INFLUXDB}"
+     },
+     "query": "SELECT 0.8*sum(\"net_produced\")-sum(\"net_consumed\") FROM \"Tauron-zone\" WHERE $timeFilter",
+     "rawQuery": true,
+     "refId": "B",
+     "resultFormat": "time_series"
+    }
+   ],
+   "timeFrom": "365d",
+   "title": "Bilans 12 mies. per strefa: oddanie×0,8 − pobór po zbilansowaniu (kWh) [SZACUNEK]",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+   },
+   "description": "Stan depozytu po zamknięciu danego miesiąca (słupek przy pierwszym dniu miesiąca). SZACUNEK, nie dane Taurona. Model: jeden wspólny depozyt (wszystkie strefy), krok miesięczny, współczynnik 0,8, porcje wygasają po 12 miesiącach, niedobór pokrywany najstarszymi porcjami (FIFO), dane 'po zbilansowaniu' z eLicznik. Pierwsze 12 miesięcy symulacji (od 04.2022) mogą być zafałszowane brakiem znajomości depozytu sprzed danych. Symulacja: tauron_depot.py (cron 06:30), parametry w config.toml.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisPlacement": "auto",
+      "drawStyle": "bars",
+      "fillOpacity": 70,
+      "lineWidth": 1,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      }
+     },
+     "decimals": 1,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "kwatth"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "A"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "depozyt na koniec miesiąca"
+       },
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "blue",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 16
+   },
+   "id": 57,
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ],
+     "displayMode": "table",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "targets": [
+    {
+     "alias": "depozyt na koniec miesiąca",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "${DS_INFLUXDB}"
+     },
+     "query": "SELECT \"depot_end\" FROM \"Tauron-depozyt\" WHERE $timeFilter",
+     "rawQuery": true,
+     "refId": "A",
+     "resultFormat": "time_series"
+    }
+   ],
+   "timeFrom": "4y",
+   "title": "Depozyt prosumencki na koniec miesiąca (kWh) [SZACUNEK, jeden depozyt]",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+   },
+   "description": "Nowa porcja = 0,8 × oddana − pobrana w miesiącu (gdy dodatnia). Niedobór do zapłaty = kWh, których depozyt nie pokrył (płacisz je według taryfy). SZACUNEK, nie dane Taurona. Model: jeden wspólny depozyt (wszystkie strefy), krok miesięczny, współczynnik 0,8, porcje wygasają po 12 miesiącach, niedobór pokrywany najstarszymi porcjami (FIFO), dane 'po zbilansowaniu' z eLicznik. Pierwsze 12 miesięcy symulacji (od 04.2022) mogą być zafałszowane brakiem znajomości depozytu sprzed danych. Symulacja: tauron_depot.py (cron 06:30), parametry w config.toml.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisPlacement": "auto",
+      "drawStyle": "bars",
+      "fillOpacity": 70,
+      "lineWidth": 1,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      }
+     },
+     "decimals": 1,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       }
+      ]
+     },
+     "unit": "kwatth"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "A"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "nowa porcja"
+       },
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "green",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "B"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "pobrane z depozytu"
+       },
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "blue",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "C"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "niedobór do zapłaty"
+       },
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "red",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "D"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "wygasło"
+       },
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "gray",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 16
+   },
+   "id": 58,
+   "options": {
+    "legend": {
+     "calcs": [
+      "sum"
+     ],
+     "displayMode": "table",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "targets": [
+    {
+     "alias": "nowa porcja",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "${DS_INFLUXDB}"
+     },
+     "query": "SELECT \"lot\" FROM \"Tauron-depozyt\" WHERE $timeFilter",
+     "rawQuery": true,
+     "refId": "A",
+     "resultFormat": "time_series"
+    },
+    {
+     "alias": "pobrane z depozytu",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "${DS_INFLUXDB}"
+     },
+     "query": "SELECT \"drawn\" FROM \"Tauron-depozyt\" WHERE $timeFilter",
+     "rawQuery": true,
+     "refId": "B",
+     "resultFormat": "time_series"
+    },
+    {
+     "alias": "niedobór do zapłaty",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "${DS_INFLUXDB}"
+     },
+     "query": "SELECT \"shortfall\" FROM \"Tauron-depozyt\" WHERE $timeFilter",
+     "rawQuery": true,
+     "refId": "C",
+     "resultFormat": "time_series"
+    },
+    {
+     "alias": "wygasło",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "${DS_INFLUXDB}"
+     },
+     "query": "SELECT \"expired\" FROM \"Tauron-depozyt\" WHERE $timeFilter",
+     "rawQuery": true,
+     "refId": "D",
+     "resultFormat": "time_series"
+    }
+   ],
+   "timeFrom": "4y",
+   "title": "Depozyt: przepływy miesięczne (kWh) [SZACUNEK]",
+   "type": "timeseries"
+  }
+ ]
+}

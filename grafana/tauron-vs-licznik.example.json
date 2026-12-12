@@ -1,0 +1,984 @@
+{
+ "__inputs": [
+  {
+   "name": "DS_INFLUXDB",
+   "label": "InfluxDB (baza z tauron_sync.py)",
+   "description": "Źródło danych InfluxQL wskazujące bazę z measurementami Tauron-*",
+   "type": "datasource",
+   "pluginId": "influxdb",
+   "pluginName": "InfluxDB"
+  }
+ ],
+ "__requires": [
+  {
+   "type": "grafana",
+   "id": "grafana",
+   "name": "Grafana",
+   "version": "10.0.0"
+  },
+  {
+   "type": "datasource",
+   "id": "influxdb",
+   "name": "InfluxDB",
+   "version": "1.0.0"
+  }
+ ],
+ "title": "Tauron vs własny licznik (przykład)",
+ "uid": "tauron-vs-licznik",
+ "tags": [
+  "tauron",
+  "prosument"
+ ],
+ "timezone": "Europe/Warsaw",
+ "schemaVersion": 39,
+ "time": {
+  "from": "now-90d",
+  "to": "now"
+ },
+ "editable": true,
+ "description": "PRZYKŁAD: porównanie licznika Taurona z własnym licznikiem DDS238-7 zapisywanym przez Domoticz do InfluxDB. Zapytania o licznik własny trzeba dostosować do swoich nazw urządzeń.",
+ "panels": [
+  {
+   "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+   },
+   "description": "Dobowy pobór z sieci. Tauron = licznik bilansujący (eLicznik, import przez tauron_sync.py); DDS238 = własny licznik DDS238-7 (różnica licznika, odfiltrowane skoki). Doba lokalna (Europe/Warsaw). Dni z brakami danych DDS238 mogą dawać zaniżenie lub zawyżenie.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisBorderShow": false,
+      "axisCenteredZero": false,
+      "axisColorMode": "text",
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "barWidthFactor": 0.6,
+      "drawStyle": "bars",
+      "fillOpacity": 52,
+      "gradientMode": "opacity",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "insertNulls": false,
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "decimals": 1,
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": 0
+       }
+      ]
+     },
+     "unit": "kwatth"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "A"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Tauron"
+       },
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "blue",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "B"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "DDS238"
+       },
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "orange",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 0
+   },
+   "id": 47,
+   "options": {
+    "legend": {
+     "calcs": [
+      "sum"
+     ],
+     "displayMode": "table",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "hideZeros": false,
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "pluginVersion": "12.1.0",
+   "targets": [
+    {
+     "alias": "Tauron",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "${DS_INFLUXDB}"
+     },
+     "query": "SELECT sum(\"consumed\") FROM \"Tauron-hourly\" WHERE $timeFilter GROUP BY time(1d) tz('Europe/Warsaw')",
+     "rawQuery": true,
+     "refId": "A",
+     "resultFormat": "time_series"
+    },
+    {
+     "alias": "DDS238",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "${DS_INFLUXDB}"
+     },
+     "query": "SELECT non_negative_difference(max(\"value\"))/1000 FROM \"Usage-1\" WHERE \"name\"::tag = 'DDS238-7---Import-Energy' AND \"value\">50000000 AND \"value\"<70000000 AND $timeFilter GROUP BY time(1d) tz('Europe/Warsaw')",
+     "rawQuery": true,
+     "refId": "B",
+     "resultFormat": "time_series"
+    }
+   ],
+   "timeFrom": "90d",
+   "title": "Pobór z sieci dobowo: Tauron vs DDS238 (kWh)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+   },
+   "description": "Dobowe oddanie do sieci. Tauron = licznik bilansujący (eLicznik, import przez tauron_sync.py); DDS238 = własny licznik DDS238-7 (różnica licznika, odfiltrowane skoki).",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisBorderShow": false,
+      "axisCenteredZero": false,
+      "axisColorMode": "text",
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "barWidthFactor": 0.6,
+      "drawStyle": "bars",
+      "fillOpacity": 70,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "insertNulls": false,
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "decimals": 1,
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": 0
+       }
+      ]
+     },
+     "unit": "kwatth"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "A"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Tauron"
+       },
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "blue",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "B"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "DDS238"
+       },
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "orange",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 0
+   },
+   "id": 48,
+   "options": {
+    "legend": {
+     "calcs": [
+      "sum"
+     ],
+     "displayMode": "table",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "hideZeros": false,
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "pluginVersion": "12.1.0",
+   "targets": [
+    {
+     "alias": "Tauron",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "${DS_INFLUXDB}"
+     },
+     "query": "SELECT sum(\"produced\") FROM \"Tauron-hourly\" WHERE $timeFilter GROUP BY time(1d) tz('Europe/Warsaw')",
+     "rawQuery": true,
+     "refId": "A",
+     "resultFormat": "time_series"
+    },
+    {
+     "alias": "DDS238",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "${DS_INFLUXDB}"
+     },
+     "query": "SELECT non_negative_difference(max(\"value\"))/1000 FROM \"Delivery-1\" WHERE \"name\"::tag = 'DDS238-7---Export-Energy' AND \"value\">20000000 AND \"value\"<23000000 AND $timeFilter GROUP BY time(1d) tz('Europe/Warsaw')",
+     "rawQuery": true,
+     "refId": "B",
+     "resultFormat": "time_series"
+    }
+   ],
+   "timeFrom": "90d",
+   "title": "Oddanie do sieci dobowo: Tauron vs DDS238 (kWh)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+   },
+   "description": "Dodatnia = Tauron liczy więcej niż DDS238. Stała, niewielka różnica jest normalna (inne liczniki, inne punkty pomiaru). Duże skoki zwykle oznaczają braki danych DDS238.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisBorderShow": false,
+      "axisCenteredZero": false,
+      "axisColorMode": "text",
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "barWidthFactor": 0.6,
+      "drawStyle": "bars",
+      "fillOpacity": 70,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "insertNulls": false,
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "decimals": 2,
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": 0
+       }
+      ]
+     },
+     "unit": "kwatth"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "C"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Tauron − DDS238"
+       },
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "purple",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 8
+   },
+   "id": 49,
+   "options": {
+    "legend": {
+     "calcs": [
+      "mean",
+      "max",
+      "min"
+     ],
+     "displayMode": "table",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "hideZeros": false,
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "pluginVersion": "12.1.0",
+   "targets": [
+    {
+     "alias": "T",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "${DS_INFLUXDB}"
+     },
+     "hide": true,
+     "query": "SELECT sum(\"consumed\") FROM \"Tauron-hourly\" WHERE $timeFilter GROUP BY time(1d) tz('Europe/Warsaw')",
+     "rawQuery": true,
+     "refId": "A",
+     "resultFormat": "time_series"
+    },
+    {
+     "alias": "D",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "${DS_INFLUXDB}"
+     },
+     "hide": true,
+     "query": "SELECT non_negative_difference(max(\"value\"))/1000 FROM \"Usage-1\" WHERE \"name\"::tag = 'DDS238-7---Import-Energy' AND \"value\">50000000 AND \"value\"<70000000 AND $timeFilter GROUP BY time(1d) tz('Europe/Warsaw')",
+     "rawQuery": true,
+     "refId": "B",
+     "resultFormat": "time_series"
+    },
+    {
+     "datasource": {
+      "type": "__expr__",
+      "uid": "__expr__"
+     },
+     "expression": "$A-$B",
+     "refId": "C",
+     "type": "math"
+    }
+   ],
+   "timeFrom": "90d",
+   "title": "Różnica dobowa pobór: Tauron − DDS238 (kWh)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+   },
+   "description": "Dodatnia = Tauron liczy więcej oddanej energii niż DDS238. Zaobserwowane 1–11.12.2026: Tauron wyższy o 0,7–1,1 kWh w dniach z eksportem; przyczyna nieznana.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisBorderShow": false,
+      "axisCenteredZero": false,
+      "axisColorMode": "text",
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "barWidthFactor": 0.6,
+      "drawStyle": "bars",
+      "fillOpacity": 70,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "insertNulls": false,
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "decimals": 2,
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": 0
+       }
+      ]
+     },
+     "unit": "kwatth"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "C"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Tauron − DDS238"
+       },
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "purple",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 8
+   },
+   "id": 50,
+   "options": {
+    "legend": {
+     "calcs": [
+      "mean",
+      "max",
+      "min"
+     ],
+     "displayMode": "table",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "hideZeros": false,
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "pluginVersion": "12.1.0",
+   "targets": [
+    {
+     "alias": "T",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "${DS_INFLUXDB}"
+     },
+     "hide": true,
+     "query": "SELECT sum(\"produced\") FROM \"Tauron-hourly\" WHERE $timeFilter GROUP BY time(1d) tz('Europe/Warsaw')",
+     "rawQuery": true,
+     "refId": "A",
+     "resultFormat": "time_series"
+    },
+    {
+     "alias": "D",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "${DS_INFLUXDB}"
+     },
+     "hide": true,
+     "query": "SELECT non_negative_difference(max(\"value\"))/1000 FROM \"Delivery-1\" WHERE \"name\"::tag = 'DDS238-7---Export-Energy' AND \"value\">20000000 AND \"value\"<23000000 AND $timeFilter GROUP BY time(1d) tz('Europe/Warsaw')",
+     "rawQuery": true,
+     "refId": "B",
+     "resultFormat": "time_series"
+    },
+    {
+     "datasource": {
+      "type": "__expr__",
+      "uid": "__expr__"
+     },
+     "expression": "$A-$B",
+     "refId": "C",
+     "type": "math"
+    }
+   ],
+   "timeFrom": "90d",
+   "title": "Różnica dobowa oddanie: Tauron − DDS238 (kWh)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+   },
+   "description": "Godzinowy pobór. Tauron = licznik bilansujący (eLicznik, import przez tauron_sync.py); DDS238 = własny licznik DDS238-7 (różnica licznika, odfiltrowane skoki). Timestamp Tauron = początek godziny.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisBorderShow": false,
+      "axisCenteredZero": false,
+      "axisColorMode": "text",
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "barWidthFactor": 0.6,
+      "drawStyle": "line",
+      "fillOpacity": 10,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "insertNulls": false,
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "decimals": 2,
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": 0
+       }
+      ]
+     },
+     "unit": "kwatth"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "A"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Tauron"
+       },
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "blue",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "B"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "DDS238"
+       },
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "orange",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 16
+   },
+   "id": 51,
+   "options": {
+    "legend": {
+     "calcs": [
+      "sum"
+     ],
+     "displayMode": "table",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "hideZeros": false,
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "pluginVersion": "12.1.0",
+   "targets": [
+    {
+     "alias": "Tauron",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "${DS_INFLUXDB}"
+     },
+     "query": "SELECT sum(\"consumed\") FROM \"Tauron-hourly\" WHERE $timeFilter GROUP BY time(1h) tz('Europe/Warsaw')",
+     "rawQuery": true,
+     "refId": "A",
+     "resultFormat": "time_series"
+    },
+    {
+     "alias": "DDS238",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "${DS_INFLUXDB}"
+     },
+     "query": "SELECT non_negative_difference(max(\"value\"))/1000 FROM \"Usage-1\" WHERE \"name\"::tag = 'DDS238-7---Import-Energy' AND \"value\">50000000 AND \"value\"<70000000 AND $timeFilter GROUP BY time(1h) tz('Europe/Warsaw')",
+     "rawQuery": true,
+     "refId": "B",
+     "resultFormat": "time_series"
+    }
+   ],
+   "timeFrom": "7d",
+   "title": "Pobór godzinowy: Tauron vs DDS238 (kWh)",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "influxdb",
+    "uid": "${DS_INFLUXDB}"
+   },
+   "description": "Dane licznika bilansującego Tauron od 14.04.2022 (okna 30-dniowe, nie miesiące kalendarzowe). Pola po zbilansowaniu Tauron uzupełnia z opóźnieniem 1–3 godzin.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisBorderShow": false,
+      "axisCenteredZero": false,
+      "axisColorMode": "text",
+      "axisLabel": "",
+      "axisPlacement": "auto",
+      "barAlignment": 0,
+      "barWidthFactor": 0.6,
+      "drawStyle": "bars",
+      "fillOpacity": 70,
+      "gradientMode": "none",
+      "hideFrom": {
+       "legend": false,
+       "tooltip": false,
+       "viz": false
+      },
+      "insertNulls": false,
+      "lineInterpolation": "linear",
+      "lineWidth": 1,
+      "pointSize": 5,
+      "scaleDistribution": {
+       "type": "linear"
+      },
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      },
+      "thresholdsStyle": {
+       "mode": "off"
+      }
+     },
+     "decimals": 0,
+     "mappings": [],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": 0
+       }
+      ]
+     },
+     "unit": "kwatth"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "A"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "pobór"
+       },
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "red",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "B"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "oddanie"
+       },
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "green",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "C"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "pobrana po zbilansowaniu"
+       },
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "orange",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "D"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "oddana po zbilansowaniu"
+       },
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "light-green",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 16
+   },
+   "id": 52,
+   "options": {
+    "legend": {
+     "calcs": [
+      "sum"
+     ],
+     "displayMode": "table",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "hideZeros": false,
+     "mode": "multi",
+     "sort": "none"
+    }
+   },
+   "pluginVersion": "12.1.0",
+   "targets": [
+    {
+     "alias": "pobór",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "${DS_INFLUXDB}"
+     },
+     "query": "SELECT sum(\"consumed\") FROM \"Tauron-hourly\" WHERE $timeFilter GROUP BY time(30d) tz('Europe/Warsaw')",
+     "rawQuery": true,
+     "refId": "A",
+     "resultFormat": "time_series"
+    },
+    {
+     "alias": "oddanie",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "${DS_INFLUXDB}"
+     },
+     "query": "SELECT sum(\"produced\") FROM \"Tauron-hourly\" WHERE $timeFilter GROUP BY time(30d) tz('Europe/Warsaw')",
+     "rawQuery": true,
+     "refId": "B",
+     "resultFormat": "time_series"
+    },
+    {
+     "alias": "pobrana po zbilansowaniu",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "${DS_INFLUXDB}"
+     },
+     "query": "SELECT sum(\"net_consumed\") FROM \"Tauron-hourly\" WHERE $timeFilter GROUP BY time(30d) tz('Europe/Warsaw')",
+     "rawQuery": true,
+     "refId": "C",
+     "resultFormat": "time_series"
+    },
+    {
+     "alias": "oddana po zbilansowaniu",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "${DS_INFLUXDB}"
+     },
+     "query": "SELECT sum(\"net_produced\") FROM \"Tauron-hourly\" WHERE $timeFilter GROUP BY time(30d) tz('Europe/Warsaw')",
+     "rawQuery": true,
+     "refId": "D",
+     "resultFormat": "time_series"
+    }
+   ],
+   "timeFrom": "4y",
+   "title": "Tauron: miesięcznie (okna 30 dni) pobór/oddanie (kWh)",
+   "type": "timeseries"
+  }
+ ]
+}
